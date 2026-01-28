@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snake Game - Leaderboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+        
+        .container {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+            max-width: 1200px;
+            padding: 20px;
+        }
+        
+        .game-section {
+            text-align: center;
+        }
+        
+        canvas {
+            border: 3px solid #4ecdc4;
+            background: #0a0a0a;
+            display: block;
+            margin: 0 auto;
+            outline: none;
+            box-shadow: 0 0 20px rgba(78, 205, 196, 0.3);
+            border-radius: 8px;
+        }
+        
+        .score-display {
+            color: #4ecdc4;
+            font-size: 32px;
+            margin-bottom: 15px;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(78, 205, 196, 0.5);
+        }
+        
+        .player-name {
+            color: #fff;
+            font-size: 18px;
+            margin-bottom: 10px;
+            opacity: 0.8;
+        }
+        
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: #1a1a2e;
+            padding: 40px;
+            border-radius: 15px;
+            border: 2px solid #4ecdc4;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(78, 205, 196, 0.3);
+            max-width: 400px;
+            width: 90%;
+            position: relative;
+        }
+        
+        .modal h2 {
+            color: #4ecdc4;
+            margin-bottom: 20px;
+            font-size: 28px;
+        }
+        
+        .modal input {
+            width: 100%;
+            padding: 12px;
+            font-size: 18px;
+            border: 2px solid #4ecdc4;
+            background: #0a0a0a;
+            color: #fff;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .modal input:focus {
+            outline: none;
+            box-shadow: 0 0 10px rgba(78, 205, 196, 0.5);
+        }
+        
+        .modal button {
+            padding: 12px 30px;
+            font-size: 18px;
+            background: #4ecdc4;
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            margin: 5px;
+        }
+        
+        .modal button:hover {
+            background: #45b7b8;
+            transform: scale(1.05);
+        }
+        
+        /* Close X Button */
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            background: transparent;
+            border: 2px solid #ff6b6b;
+            color: #ff6b6b;
+            font-size: 24px;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            padding: 0;
+            line-height: 1;
+            margin: 0;
+        }
+        
+        .close-btn:hover {
+            background: #ff6b6b;
+            color: #fff;
+            transform: rotate(90deg);
+        }
+        
+        /* Leaderboard Styles */
+        .leaderboard {
+            background: rgba(26, 26, 46, 0.8);
+            border: 2px solid #4ecdc4;
+            border-radius: 15px;
+            padding: 25px;
+            min-width: 300px;
+            box-shadow: 0 0 20px rgba(78, 205, 196, 0.2);
+        }
+        
+        .leaderboard h2 {
+            color: #4ecdc4;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 24px;
+            border-bottom: 2px solid #4ecdc4;
+            padding-bottom: 10px;
+        }
+        
+        .leaderboard table {
+            width: 100%;
+            color: #fff;
+            border-collapse: collapse;
+        }
+        
+        .leaderboard th {
+            color: #4ecdc4;
+            padding: 10px;
+            text-align: left;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+        
+        .leaderboard td {
+            padding: 8px 10px;
+            border-bottom: 1px solid rgba(78, 205, 196, 0.2);
+            font-size: 14px;
+        }
+        
+        .leaderboard tr:hover {
+            background: rgba(78, 205, 196, 0.1);
+        }
+        
+        .rank-1 { color: #ffd700; font-weight: bold; }
+        .rank-2 { color: #c0c0c0; font-weight: bold; }
+        .rank-3 { color: #cd7f32; font-weight: bold; }
+        
+        .game-over-modal .modal-content {
+            border-color: #ff6b6b;
+        }
+        
+        .game-over-modal h2 {
+            color: #ff6b6b;
+        }
+        
+        .final-score {
+            font-size: 48px;
+            color: #4ecdc4;
+            margin: 20px 0;
+            font-weight: bold;
+        }
+        
+        .game-over-modal button {
+            background: #4ecdc4;
+            margin: 5px;
+        }
+        
+        .game-over-modal button:hover {
+            background: #45b7b8;
+        }
+        
+        .hint {
+            color: #666;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            .leaderboard {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Name Input Modal -->
+    <div id="nameModal" class="modal active">
+        <div class="modal-content">
+            <h2>🐍 Snake Game</h2>
+            <p style="color: #fff; margin-bottom: 20px;">Enter your name to play</p>
+            <input type="text" id="playerName" placeholder="Your name" maxlength="20" 
+autocomplete="off">
+            <br>
+            <button onclick="startGame()">Start Game</button>
+        </div>
+    </div>
+    
+    <!-- Game Over Modal -->
+    <div id="gameOverModal" class="modal game-over-modal">
+        <div class="modal-content">
+            <!-- Close X Button -->
+            <button class="close-btn" onclick="closeGameOver()" title="Close and return to main 
+menu">&times;</button>
+            
+            <h2>Game Over!</h2>
+            <div class="final-score" id="finalScore">0</div>
+            <p id="rankDisplay" style="color: #fff; margin-bottom: 20px;"></p>
+            
+            <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                <button onclick="playAgain()">Play Again</button>
+                <button onclick="newPlayer()" style="background: #95e1d3;">New Player</button>
+            </div>
+            
+            <p style="color: #666; margin-top: 15px; font-size: 12px;">
+                Click X to return to main menu
+            </p>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="game-section">
+            <div class="score-display">Score: <span id="score">0</span></div>
+            <div class="player-name" id="displayName" style="display: none;">Player: <span></span></div>
+            <canvas id="gameCanvas" width="400" height="400" tabindex="0"></canvas>
+            <div class="hint">Click game area, then use Arrow Keys or WASD</div>
+        </div>
+        
+        <div class="leaderboard">
+            <h2>🏆 Leaderboard</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Name</th>
+                        <th>Score</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboardBody">
+                    <tr><td colspan="3" style="text-align: center; color: #666;">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Game variables
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const gridSize = 20;
+        const tileCount = canvas.width / gridSize;
+        
+        let snake = [{x: 10, y: 10}];
+        let food = {x: 15, y: 15};
+        let dx = 1;
+        let dy = 0;
+        let score = 0;
+        let gameRunning = false;
+        let nextMove = null;
+        let lastTime = 0;
+        let moveTimer = 0;
+        const moveInterval = 100;
+        
+        let playerName = '';
+        let animationId = null;
+
+        // Initialize
+        window.onload = () => {
+            loadLeaderboard();
+            document.getElementById('playerName').focus();
+            document.getElementById('playerName').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') startGame();
+            });
+            
+            // Draw initial "Press Start" screen
+            drawStartScreen();
+        };
+
+        function drawStartScreen() {
+            ctx.fillStyle = '#0a0a0a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#4ecdc4';
+            ctx.font = '24px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('🐍 SNAKE GAME 🐍', canvas.width/2, canvas.height/2 - 20);
+            ctx.font = '16px Arial';
+            ctx.fillStyle = '#666';
+            ctx.fillText('Enter your name to start', canvas.width/2, canvas.height/2 + 20);
+        }
+
+        function startGame() {
+            const nameInput = document.getElementById('playerName').value.trim();
+            if (!nameInput) {
+                alert('Please enter your name!');
+                return;
+            }
+            
+            playerName = nameInput;
+            document.getElementById('displayName').style.display = 'block';
+            document.getElementById('displayName').querySelector('span').textContent = playerName;
+            document.getElementById('nameModal').classList.remove('active');
+            
+            canvas.focus();
+            resetGameState();
+            gameRunning = true;
+            lastTime = performance.now();
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        function resetGameState() {
+            snake = [{x: 10, y: 10}];
+            food = {x: 15, y: 15};
+            dx = 1;
+            dy = 0;
+            score = 0;
+            nextMove = null;
+            moveTimer = 0;
+            document.getElementById('score').textContent = '0';
+            canvas.style.borderColor = '#4ecdc4';
+        }
+
+        // Input handling
+        document.addEventListener('keydown', (e) => {
+            if (!gameRunning) return;
+            
+            if(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+                e.preventDefault();
+            }
+            
+            switch(e.key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                    if (dy === 1) break;
+                    nextMove = {dx: 0, dy: -1};
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                    if (dy === -1) break;
+                    nextMove = {dx: 0, dy: 1};
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    if (dx === 1) break;
+                    nextMove = {dx: -1, dy: 0};
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    if (dx === -1) break;
+                    nextMove = {dx: 1, dy: 0};
+                    break;
+            }
+        });
+
+        canvas.addEventListener('click', () => canvas.focus());
+
+        function update(deltaTime) {
+            if (!gameRunning) return;
+            
+            moveTimer += deltaTime;
+            
+            if (moveTimer >= moveInterval) {
+                moveTimer = 0;
+                
+                if (nextMove) {
+                    dx = nextMove.dx;
+                    dy = nextMove.dy;
+                    nextMove = null;
+                }
+                
+                const head = {
+                    x: snake[0].x + dx,
+                    y: snake[0].y + dy
+                };
+                
+                // Wall collision
+                if (head.x < 0 || head.x >= tileCount || head.y < 0 || head.y >= tileCount) {
+                    gameOver();
+                    return;
+                }
+                
+                // Self collision
+                for (let segment of snake) {
+                    if (head.x === segment.x && head.y === segment.y) {
+                        gameOver();
+                        return;
+                    }
+                }
+                
+                snake.unshift(head);
+                
+                // Food collision
+                if (head.x === food.x && head.y === food.y) {
+                    score += 10;
+                    document.getElementById('score').textContent = score;
+                    placeFood();
+                } else {
+                    snake.pop();
+                }
+            }
+        }
+
+        function draw() {
+            // Clear
+            ctx.fillStyle = '#0a0a0a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Grid
+            ctx.strokeStyle = '#1a1a1a';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < tileCount; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * gridSize, 0);
+                ctx.lineTo(i * gridSize, canvas.height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i * gridSize);
+                ctx.lineTo(canvas.width, i * gridSize);
+                ctx.stroke();
+            }
+            
+            // Snake
+            snake.forEach((segment, index) => {
+                if (index === 0) {
+                    ctx.fillStyle = '#6ee7d8';
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = '#4ecdc4';
+                } else {
+                    ctx.fillStyle = `hsl(${160 + index * 2}, 70%, ${50 - index}%)`;
+                    ctx.shadowBlur = 0;
+                }
+                ctx.fillRect(segment.x * gridSize + 1, segment.y * gridSize + 1, gridSize - 2, gridSize 
+- 2);
+            });
+            
+            ctx.shadowBlur = 0;
+            
+            // Food
+            const pulse = Math.sin(Date.now() / 200) * 2;
+            ctx.fillStyle = '#ff6b6b';
+            ctx.shadowBlur = 15 + pulse;
+            ctx.shadowColor = '#ff6b6b';
+            ctx.beginPath();
+            ctx.arc(food.x * gridSize + gridSize/2, food.y * gridSize + gridSize/2, (gridSize/2 - 2) + 
+pulse/2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+
+        function placeFood() {
+            let valid = false;
+            while (!valid) {
+                food = {
+                    x: Math.floor(Math.random() * tileCount),
+                    y: Math.floor(Math.random() * tileCount)
+                };
+                valid = !snake.some(segment => segment.x === food.x && segment.y === food.y);
+            }
+        }
+
+        async function gameOver() {
+            gameRunning = false;
+            cancelAnimationFrame(animationId);
+            canvas.style.borderColor = '#ff6b6b';
+            
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('gameOverModal').classList.add('active');
+            
+            // Save score to server
+            try {
+                const response = await fetch('/api/scores', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({name: playerName, score: score})
+                });
+                const result = await response.json();
+                
+                if (result.success) {
+                    document.getElementById('rankDisplay').textContent = 
+                        `You ranked #${result.rank} on the leaderboard!`;
+                }
+                
+                // Refresh leaderboard
+                loadLeaderboard();
+            } catch (error) {
+                console.error('Error saving score:', error);
+            }
+        }
+
+        function closeGameOver() {
+            // Hide game over modal
+            document.getElementById('gameOverModal').classList.remove('active');
+            
+            // Show name entry modal (main page)
+            document.getElementById('nameModal').classList.add('active');
+            
+            // Pre-fill the name input with current player name for easy editing
+            const nameInput = document.getElementById('playerName');
+            nameInput.value = playerName;
+            nameInput.focus();
+            nameInput.select(); // Select all text so they can easily type a new name
+            
+            // Reset game state but keep canvas visible
+            gameRunning = false;
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+            
+            // Show start screen on canvas
+            drawStartScreen();
+        }
+
+        function playAgain() {
+            document.getElementById('gameOverModal').classList.remove('active');
+            resetGameState();
+            gameRunning = true;
+            lastTime = performance.now();
+            animationId = requestAnimationFrame(gameLoop);
+            canvas.focus();
+        }
+
+        function newPlayer() {
+            document.getElementById('gameOverModal').classList.remove('active');
+            document.getElementById('nameModal').classList.add('active');
+            document.getElementById('playerName').value = '';
+            document.getElementById('playerName').focus();
+        }
+
+        async function loadLeaderboard() {
+            try {
+                const response = await fetch('/api/scores');
+                const scores = await response.json();
+                
+                const tbody = document.getElementById('leaderboardBody');
+                tbody.innerHTML = '';
+                
+                if (scores.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: #666;">No scores yet</td></tr>';
+                    return;
+                }
+                
+                scores.forEach((entry, index) => {
+                    const row = document.createElement('tr');
+                    const rankClass = index < 3 ? `rank-${index + 1}` : '';
+                    row.innerHTML = `
+                        <td class="${rankClass}">#${index + 1}</td>
+                        <td>${escapeHtml(entry.name)}</td>
+                        <td style="color: #4ecdc4; font-weight: bold;">${entry.score}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (error) {
+                console.error('Error loading leaderboard:', error);
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function gameLoop(currentTime) {
+            if (!gameRunning) return;
+            
+            const deltaTime = currentTime - lastTime;
+            lastTime = currentTime;
+            
+            update(deltaTime);
+            draw();
+            
+            animationId = requestAnimationFrame(gameLoop);
+        }
+    </script>
+</body>
+</html>
